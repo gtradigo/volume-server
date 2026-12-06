@@ -232,16 +232,21 @@ INDEX_HTML = """
 <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
 <link rel="apple-touch-icon" href="/assets/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1115;
-    --card: #1a1d24;
-    --track: #2b3140;
-    --accent: #4f8cff;
-    --text: #f2f3f5;
-    --dim: #9aa1ac;
-    --muted-color: #ff5b6a;
+    --bg: #0a0a0c;
+    --card: #16171b;
+    --card-border: #222329;
+    --tile: #1d1e23;
+    --track: #202127;
+    --accent: #2f6bff;
+    --text: #f4f5f7;
+    --dim: #a0a4ad;
+    --faint: #8e929b;
+    --muted-color: #ff4d3d;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -249,93 +254,54 @@ INDEX_HTML = """
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: Lexend, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overscroll-behavior: none;
   }
   body {
     display: flex;
     justify-content: center;
     padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    background: radial-gradient(120% 60% at 50% 0%, #17181d 0%, var(--bg) 60%) fixed;
   }
   .card {
     width: 100%;
     max-width: 420px;
     height: 100%;
-    padding: 24px 24px 28px;
+    padding: 18px 20px 24px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 20px;
+    gap: 14px;
   }
-  .spacer { flex: 1; }
 
   header {
-    align-self: stretch;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    height: 44px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  h1 {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dim);
-    margin: 0;
-    letter-spacing: 0.08em;
-  }
-  .status-line {
-    font-size: 12px;
-    color: #8a909c;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  .header-side { width: 44px; display: flex; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand img { width: 26px; height: 26px; border-radius: 8px; }
+  .brand-name { font-size: 14px; font-weight: 600; letter-spacing: 0.14em; }
   .status-dot {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     background: #3ddc84;
+    box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.15);
   }
-  .status-dot.offline { background: var(--muted-color); }
+  .status-dot.offline { background: var(--muted-color); box-shadow: 0 0 0 4px rgba(255, 77, 61, 0.15); }
 
-  /* The dial: drag anywhere on it, or use arrow keys when focused. */
-  .dial {
-    position: relative;
-    width: min(300px, 78vw, 44vh);
-    aspect-ratio: 1;
-    touch-action: none;
-    cursor: grab;
-    border-radius: 50%;
-    outline: none;
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
   }
-  .dial:focus-visible { box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.5); }
-  .dial.dragging { cursor: grabbing; }
-  .dial svg { width: 100%; height: 100%; display: block; }
-  .dial .value-arc { stroke: var(--accent); transition: stroke-dasharray 0.15s ease, stroke 0.2s ease; }
-  .dial.dragging .value-arc { transition: stroke 0.2s ease; }
-  .dial-center {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    pointer-events: none;
-  }
-  .volume-display {
-    font-size: min(72px, 18vw, 10vh);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-  .dial-hint { font-size: 13px; color: var(--dim); }
-  .muted .volume-display { color: var(--muted-color); font-size: min(44px, 12vw, 7vh); }
-  .muted .value-arc { stroke: var(--muted-color); }
+  .status-card { padding: 16px 16px 16px 18px; display: flex; align-items: center; gap: 14px; }
+  .status-card .text { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 19px; font-weight: 500; }
+  .status-card p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--dim); }
 
-  .step-row { display: flex; align-items: center; gap: 28px; }
   button {
     border: none;
     color: var(--text);
@@ -345,115 +311,176 @@ INDEX_HTML = """
     justify-content: center;
     transition: background 0.15s ease, transform 0.08s ease;
   }
-  button:active { transform: scale(0.94); }
-  .round {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--card);
-    font-size: 28px;
-    font-weight: 600;
-  }
-  .round:active { background: #262a33; }
+  button:active { transform: scale(0.95); }
+  button:disabled { transform: none; }
   .mute-btn {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--dim);
-    box-shadow: inset 0 0 0 2px var(--track);
-  }
-  .mute-btn svg { width: 24px; height: 24px; }
-  .mute-btn.active { background: var(--muted-color); color: #fff; box-shadow: none; }
-
-  .media-bar {
-    align-self: stretch;
-    display: flex;
-    gap: 12px;
-    background: var(--card);
-    border-radius: 22px;
-    padding: 8px;
-  }
-  .media-bar button { flex: 1 1 0; min-width: 0; }
-  .seek-btn {
-    background: none;
-    color: #c6cad2;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 16px 0;
-    gap: 4px;
-    border-radius: 16px;
-  }
-  .seek-btn:active { background: #262a33; }
-  .seek-btn svg { width: 24px; height: 24px; fill: currentColor; }
-  .seek-btn.fwd svg { transform: scaleX(-1); }
-  .seek-btn:disabled { color: #4b5160; }
-  .play-btn {
+    flex: none;
+    height: 40px;
+    min-width: 84px;
+    padding: 0 16px;
+    border-radius: 20px;
     background: var(--accent);
     color: #fff;
-    border-radius: 16px;
-    padding: 14px 0;
+    font-size: 13px;
+    font-weight: 500;
   }
-  .play-btn:active { background: #3f76e0; }
-  .play-btn svg { width: 30px; height: 30px; fill: currentColor; }
-  .play-btn:disabled { background: #262a33; color: #4b5160; }
+  .mute-btn.active { background: var(--muted-color); }
+
+  .dial-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  /* The dial: drag anywhere on it, or use arrow keys when focused. */
+  .dial {
+    position: relative;
+    width: min(300px, 78vw, 40vh);
+    aspect-ratio: 1;
+    touch-action: none;
+    cursor: grab;
+    border-radius: 50%;
+    outline: none;
+  }
+  .dial:focus-visible { box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.5); }
+  .dial.dragging { cursor: grabbing; }
+  .dial svg { width: 100%; height: 100%; display: block; }
+  .dial .value-arc { stroke: url(#volGrad); transition: stroke-dasharray 0.15s ease; }
+  .dial.dragging .value-arc { transition: none; }
+  .dial-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    pointer-events: none;
+  }
+  .volume-display {
+    font-size: min(84px, 20vw, 10vh);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .dial-caption { font-size: 15px; font-weight: 500; margin-top: 6px; }
+  .dial-hint { font-size: 12px; color: var(--faint); }
+  .muted .volume-display { color: #ff6b5e; font-size: min(44px, 12vw, 6vh); font-weight: 400; }
+  .muted .value-arc { stroke: #3a3b44; }
+
+  .step-row { padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile {
+    height: 76px;
+    border-radius: 16px;
+    background: var(--tile);
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tile:active { background: #26272e; }
+  .tile svg { width: 22px; height: 22px; }
+  .tile span { font-size: 12px; color: var(--dim); }
+
+  .media-bar { display: flex; align-items: center; gap: 10px; }
+  .seek-btn {
+    width: 64px;
+    height: 60px;
+    flex: none;
+    border-radius: 30px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--card-border);
+    color: #c9ccd3;
+    font-size: 13px;
+    font-weight: 500;
+    gap: 2px;
+  }
+  .seek-btn:active { background: #202127; }
+  .seek-btn svg { width: 20px; height: 20px; }
+  .seek-btn:disabled { color: #4b4e58; }
+  .play-btn {
+    flex: 1;
+    height: 60px;
+    border-radius: 30px;
+    background: var(--accent);
+    color: #fff;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 500;
+    box-shadow: 0 10px 30px rgba(47, 107, 255, 0.35);
+  }
+  .play-btn:active { background: #2559d6; }
+  .play-btn svg { width: 22px; height: 22px; fill: currentColor; }
+  .play-btn:disabled { background: var(--card); color: #4b4e58; box-shadow: inset 0 0 0 1px var(--card-border); }
   .play-btn .icon-pause { display: none; }
   .play-btn.playing .icon-pause { display: block; }
   .play-btn.playing .icon-play { display: none; }
-  button:disabled { transform: none; }
 </style>
 </head>
 <body>
   <div class="card" id="card">
     <header>
+      <div class="header-side"></div>
       <div class="brand">
         <img src="/assets/logo.svg" alt="">
-        <h1>VOLUME REMOTE</h1>
+        <span class="brand-name">VOLUME REMOTE</span>
       </div>
-      <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText">connecting…</span></div>
+      <div class="header-side"><span class="status-dot" id="statusDot"></span></div>
     </header>
 
-    <div class="spacer"></div>
+    <section class="panel status-card">
+      <div class="text">
+        <h1 id="statusText">Connecting…</h1>
+        <p id="statusSub">Controlling the laptop's default output.</p>
+      </div>
+      <button class="mute-btn" id="muteBtn" aria-pressed="false">Mute</button>
+    </section>
 
-    <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Volume"
-         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <svg viewBox="0 0 300 300" aria-hidden="true">
-        <circle cx="150" cy="150" r="96" fill="#1a1d24"/>
-        <path d="M65.1 234.9A120 120 0 1 1 234.9 234.9" fill="none" stroke="#2b3140" stroke-width="18" stroke-linecap="round"/>
-        <path class="value-arc" id="valueArc" d="M65.1 234.9A120 120 0 1 1 234.9 234.9" pathLength="100"
-              fill="none" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 100"/>
-        <circle id="thumb" cx="65.1" cy="234.9" r="17" fill="#fff"/>
-      </svg>
-      <div class="dial-center">
-        <div class="volume-display" id="volDisplay">--</div>
-        <div class="dial-hint" id="dialHint">drag around the ring</div>
+    <div class="dial-wrap">
+      <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Volume"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <defs>
+            <linearGradient id="volGrad" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="270" y2="0">
+              <stop offset="0" stop-color="#2f6bff"/>
+              <stop offset="0.45" stop-color="#22c1e8"/>
+              <stop offset="0.7" stop-color="#f5c542"/>
+              <stop offset="1" stop-color="#ff4d3d"/>
+            </linearGradient>
+          </defs>
+          <path d="M65.1 234.9A120 120 0 1 1 234.9 234.9" fill="none" stroke="#202127" stroke-width="16" stroke-linecap="round"/>
+          <path d="M65.1 234.9A120 120 0 1 1 234.9 234.9" pathLength="100" fill="none" stroke="#2a2b32" stroke-width="2"
+                stroke-dasharray="0.4 4.6" stroke-linecap="round" transform="translate(150 150) scale(0.8) translate(-150 -150)"/>
+          <path class="value-arc" id="valueArc" d="M65.1 234.9A120 120 0 1 1 234.9 234.9" pathLength="100"
+                fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 100"/>
+          <circle id="thumb" cx="65.1" cy="234.9" r="13" fill="#f4f5f7" stroke="#0a0a0c" stroke-width="4"/>
+        </svg>
+        <div class="dial-center">
+          <div class="volume-display" id="volDisplay">--</div>
+          <div class="dial-caption" id="dialCaption">Volume</div>
+          <div class="dial-hint" id="dialHint">drag around the ring</div>
+        </div>
       </div>
     </div>
 
-    <div class="step-row">
-      <button class="round" id="downBtn" aria-label="Volume down">&#8722;</button>
-      <button class="mute-btn" id="muteBtn" aria-label="Mute" aria-pressed="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
+    <section class="panel step-row">
+      <button class="tile" id="downBtn" aria-label="Volume down">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        <span>Down 5</span>
       </button>
-      <button class="round" id="upBtn" aria-label="Volume up">&#43;</button>
-    </div>
+      <button class="tile" id="upBtn" aria-label="Volume up">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+        <span>Up 5</span>
+      </button>
+    </section>
 
-    <div class="spacer"></div>
-
-    <div class="media-bar">
+    <section class="media-bar">
       <button class="seek-btn" id="backBtn" aria-label="Back 10 seconds" disabled>
-        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
-        <span>10</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>10
       </button>
       <button class="play-btn" id="playBtn" aria-label="Play/pause" disabled>
         <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        <span id="playText">Play</span>
       </button>
-      <button class="seek-btn fwd" id="fwdBtn" aria-label="Forward 10 seconds" disabled>
-        <span>10</span>
-        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+      <button class="seek-btn" id="fwdBtn" aria-label="Forward 10 seconds" disabled>10
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
-    </div>
+    </section>
   </div>
 
 <script>
@@ -471,6 +498,9 @@ const fwdBtn = document.getElementById('fwdBtn');
 const card = document.getElementById('card');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
+const statusSub = document.getElementById('statusSub');
+const dialCaption = document.getElementById('dialCaption');
+const playText = document.getElementById('playText');
 
 // The ring is a 270 degree arc starting bottom-left (135 deg, SVG angles
 // run clockwise from 3 o'clock) and ending bottom-right.
@@ -498,21 +528,26 @@ function render(status) {
   level = status.volume;
   drawDial(status.volume, status.muted);
   volDisplay.textContent = status.muted ? 'MUTED' : status.volume;
-  dialHint.textContent = status.muted ? 'tap the speaker to unmute' : 'drag around the ring';
+  dialCaption.textContent = status.muted ? 'Sound off' : 'Volume';
+  dialHint.textContent = status.muted ? 'tap Unmute to restore' : 'drag around the ring';
   card.classList.toggle('muted', status.muted);
   muteBtn.classList.toggle('active', status.muted);
   muteBtn.setAttribute('aria-pressed', status.muted ? 'true' : 'false');
-  muteBtn.setAttribute('aria-label', status.muted ? 'Unmute' : 'Mute');
+  muteBtn.textContent = status.muted ? 'Unmute' : 'Mute';
   // playing: true / false, or null when no media player is running.
   playBtn.disabled = status.playing === null;
   playBtn.classList.toggle('playing', status.playing === true);
   playBtn.setAttribute('aria-label', status.playing ? 'Pause' : 'Play');
+  playText.textContent = status.playing === null ? 'No player' : (status.playing ? 'Pause' : 'Play');
   backBtn.disabled = fwdBtn.disabled = !status.can_seek;
 }
 
 function setOnline(ok) {
   statusDot.classList.toggle('offline', !ok);
-  statusText.textContent = ok ? 'connected' : 'connection lost';
+  statusText.textContent = ok ? 'Connected' : 'Connection lost';
+  statusSub.textContent = ok
+    ? "Controlling the laptop's default output."
+    : 'Is the laptop awake and on the same WiFi?';
 }
 
 async function refresh() {
