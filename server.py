@@ -237,8 +237,10 @@ INDEX_HTML = """
   :root {
     --bg: #0f1115;
     --card: #1a1d24;
+    --track: #2b3140;
     --accent: #4f8cff;
     --text: #f2f3f5;
+    --dim: #9aa1ac;
     --muted-color: #ff5b6a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -248,154 +250,197 @@ INDEX_HTML = """
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     overscroll-behavior: none;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  /* html is a flex container too, so without this body shrinks to its content. */
-  body { width: 100%; }
+  body {
+    display: flex;
+    justify-content: center;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
   .card {
     width: 100%;
-    max-width: 380px;
-    padding: 32px 24px;
+    max-width: 420px;
+    height: 100%;
+    padding: 24px 24px 28px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 24px;
+    gap: 20px;
   }
-  .logo {
-    width: 88px;
-    height: 88px;
-    border-radius: 20px;
-  }
-  h1 {
-    font-size: 18px;
-    font-weight: 600;
-    color: #9aa1ac;
-    margin: 0;
-    letter-spacing: 0.02em;
-  }
-  .volume-display {
-    font-size: 64px;
-    font-weight: 700;
-    line-height: 1;
-    transition: color 0.2s ease;
-  }
-  .muted .volume-display { color: var(--muted-color); }
+  .spacer { flex: 1; }
 
-  .slider-wrap {
-    width: 100%;
-    padding: 8px 0;
-  }
-  input[type=range] {
-    width: 100%;
-    height: 48px;
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
-  }
-  input[type=range]::-webkit-slider-runnable-track {
-    height: 12px;
-    border-radius: 6px;
-    background: linear-gradient(to right, var(--accent) var(--fill, 50%), #2b2f38 0);
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #fff;
-    margin-top: -10px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-  }
-
-  .row {
-    display: flex;
-    gap: 16px;
-    width: 100%;
-  }
-  button {
-    flex: 1;
-    border: none;
-    border-radius: 16px;
-    background: var(--card);
-    color: var(--text);
-    font-size: 26px;
-    padding: 20px 0;
-    font-weight: 600;
+  header {
+    align-self: stretch;
     display: flex;
     align-items: center;
-    justify-content: center;
-    transition: background 0.15s ease, transform 0.08s ease;
+    justify-content: space-between;
   }
-  button:active { transform: scale(0.95); background: #262a33; }
-
-  .mute-btn {
-    width: 100%;
-    background: var(--card);
-    font-size: 17px;
-    padding: 16px 0;
-    border-radius: 16px;
-    color: #c6cad2;
-    letter-spacing: 0.03em;
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  h1 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+    margin: 0;
+    letter-spacing: 0.08em;
   }
-  .mute-btn.active {
-    background: var(--muted-color);
-    color: #fff;
+  .status-line {
+    font-size: 12px;
+    color: #8a909c;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-
-  .seek-btn { gap: 4px; font-size: 15px; color: #c6cad2; }
-  .seek-btn svg { width: 26px; height: 26px; fill: currentColor; }
-  .seek-btn.fwd svg { transform: scaleX(-1); }
-  .seek-btn:disabled { color: #4b5160; }
-
-  .seek-btn, .play-btn { flex: 1 1 0; min-width: 0; }
-  .play-btn {
-    padding: 18px 0;
-    background: var(--accent);
-    color: #fff;
-  }
-  .play-btn:active { background: #3f76e0; }
-  .play-btn svg { width: 32px; height: 32px; fill: currentColor; }
-  .play-btn:disabled { background: var(--card); color: #4b5160; }
-  .play-btn .icon-pause { display: none; }
-  .play-btn.playing .icon-pause { display: block; }
-  .play-btn.playing .icon-play { display: none; }
-
   .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: #3ddc84;
-    display: inline-block;
-    margin-right: 6px;
   }
-  .status-dot.offline { background: #ff5b6a; }
-  .status-line {
-    font-size: 12px;
-    color: #6b7280;
+  .status-dot.offline { background: var(--muted-color); }
+
+  /* The dial: drag anywhere on it, or use arrow keys when focused. */
+  .dial {
+    position: relative;
+    width: min(300px, 78vw, 44vh);
+    aspect-ratio: 1;
+    touch-action: none;
+    cursor: grab;
+    border-radius: 50%;
+    outline: none;
   }
+  .dial:focus-visible { box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.5); }
+  .dial.dragging { cursor: grabbing; }
+  .dial svg { width: 100%; height: 100%; display: block; }
+  .dial .value-arc { stroke: var(--accent); transition: stroke-dasharray 0.15s ease, stroke 0.2s ease; }
+  .dial.dragging .value-arc { transition: stroke 0.2s ease; }
+  .dial-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .volume-display {
+    font-size: min(72px, 18vw, 10vh);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .dial-hint { font-size: 13px; color: var(--dim); }
+  .muted .volume-display { color: var(--muted-color); font-size: min(44px, 12vw, 7vh); }
+  .muted .value-arc { stroke: var(--muted-color); }
+
+  .step-row { display: flex; align-items: center; gap: 28px; }
+  button {
+    border: none;
+    color: var(--text);
+    font: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+  button:active { transform: scale(0.94); }
+  .round {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--card);
+    font-size: 28px;
+    font-weight: 600;
+  }
+  .round:active { background: #262a33; }
+  .mute-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--dim);
+    box-shadow: inset 0 0 0 2px var(--track);
+  }
+  .mute-btn svg { width: 24px; height: 24px; }
+  .mute-btn.active { background: var(--muted-color); color: #fff; box-shadow: none; }
+
+  .media-bar {
+    align-self: stretch;
+    display: flex;
+    gap: 12px;
+    background: var(--card);
+    border-radius: 22px;
+    padding: 8px;
+  }
+  .media-bar button { flex: 1 1 0; min-width: 0; }
+  .seek-btn {
+    background: none;
+    color: #c6cad2;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 16px 0;
+    gap: 4px;
+    border-radius: 16px;
+  }
+  .seek-btn:active { background: #262a33; }
+  .seek-btn svg { width: 24px; height: 24px; fill: currentColor; }
+  .seek-btn.fwd svg { transform: scaleX(-1); }
+  .seek-btn:disabled { color: #4b5160; }
+  .play-btn {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 16px;
+    padding: 14px 0;
+  }
+  .play-btn:active { background: #3f76e0; }
+  .play-btn svg { width: 30px; height: 30px; fill: currentColor; }
+  .play-btn:disabled { background: #262a33; color: #4b5160; }
+  .play-btn .icon-pause { display: none; }
+  .play-btn.playing .icon-pause { display: block; }
+  .play-btn.playing .icon-play { display: none; }
+  button:disabled { transform: none; }
 </style>
 </head>
 <body>
   <div class="card" id="card">
-    <img class="logo" src="/assets/logo.svg" alt="Volume Remote logo">
-    <h1>VOLUME REMOTE</h1>
-    <div class="volume-display" id="volDisplay">--</div>
+    <header>
+      <div class="brand">
+        <img src="/assets/logo.svg" alt="">
+        <h1>VOLUME REMOTE</h1>
+      </div>
+      <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText">connecting…</span></div>
+    </header>
 
-    <div class="slider-wrap">
-      <input type="range" id="slider" min="0" max="100" value="50">
+    <div class="spacer"></div>
+
+    <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Volume"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <circle cx="150" cy="150" r="96" fill="#1a1d24"/>
+        <path d="M65.1 234.9A120 120 0 1 1 234.9 234.9" fill="none" stroke="#2b3140" stroke-width="18" stroke-linecap="round"/>
+        <path class="value-arc" id="valueArc" d="M65.1 234.9A120 120 0 1 1 234.9 234.9" pathLength="100"
+              fill="none" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 100"/>
+        <circle id="thumb" cx="65.1" cy="234.9" r="17" fill="#fff"/>
+      </svg>
+      <div class="dial-center">
+        <div class="volume-display" id="volDisplay">--</div>
+        <div class="dial-hint" id="dialHint">drag around the ring</div>
+      </div>
     </div>
 
-    <div class="row">
-      <button id="downBtn">&#8722;</button>
-      <button id="upBtn">&#43;</button>
+    <div class="step-row">
+      <button class="round" id="downBtn" aria-label="Volume down">&#8722;</button>
+      <button class="mute-btn" id="muteBtn" aria-label="Mute" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
+      </button>
+      <button class="round" id="upBtn" aria-label="Volume up">&#43;</button>
     </div>
 
-    <div class="row">
+    <div class="spacer"></div>
+
+    <div class="media-bar">
       <button class="seek-btn" id="backBtn" aria-label="Back 10 seconds" disabled>
         <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
         <span>10</span>
@@ -409,15 +454,14 @@ INDEX_HTML = """
         <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
       </button>
     </div>
-
-    <button class="mute-btn" id="muteBtn">MUTE</button>
-
-    <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText">connecting…</span></div>
   </div>
 
 <script>
-const slider = document.getElementById('slider');
+const dial = document.getElementById('dial');
+const valueArc = document.getElementById('valueArc');
+const thumb = document.getElementById('thumb');
 const volDisplay = document.getElementById('volDisplay');
+const dialHint = document.getElementById('dialHint');
 const upBtn = document.getElementById('upBtn');
 const downBtn = document.getElementById('downBtn');
 const muteBtn = document.getElementById('muteBtn');
@@ -428,15 +472,37 @@ const card = document.getElementById('card');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
 
+// The ring is a 270 degree arc starting bottom-left (135 deg, SVG angles
+// run clockwise from 3 o'clock) and ending bottom-right.
+const ARC_START = 135;
+const ARC_SPAN = 270;
+
 let syncing = false;
+let level = 0;
+
+function drawDial(value, muted) {
+  // pactl can go above 100%; the ring stops at full, the number shows the truth.
+  const shown = Math.max(0, Math.min(100, value));
+  // Muted keeps the arc at its level (in red) so you can see where unmuting returns to.
+  valueArc.setAttribute('stroke-dasharray', shown + ' 100');
+  // An empty dash still draws a round cap, so hide the arc at 0.
+  valueArc.style.opacity = shown === 0 ? '0' : '1';
+  const a = (ARC_START + ARC_SPAN * shown / 100) * Math.PI / 180;
+  thumb.setAttribute('cx', (150 + 120 * Math.cos(a)).toFixed(1));
+  thumb.setAttribute('cy', (150 + 120 * Math.sin(a)).toFixed(1));
+  dial.setAttribute('aria-valuenow', value);
+  dial.setAttribute('aria-valuetext', muted ? 'Muted' : value + '%');
+}
 
 function render(status) {
-  slider.value = status.volume;
-  slider.style.setProperty('--fill', status.volume + '%');
+  level = status.volume;
+  drawDial(status.volume, status.muted);
   volDisplay.textContent = status.muted ? 'MUTED' : status.volume;
+  dialHint.textContent = status.muted ? 'tap the speaker to unmute' : 'drag around the ring';
   card.classList.toggle('muted', status.muted);
   muteBtn.classList.toggle('active', status.muted);
-  muteBtn.textContent = status.muted ? 'UNMUTE' : 'MUTE';
+  muteBtn.setAttribute('aria-pressed', status.muted ? 'true' : 'false');
+  muteBtn.setAttribute('aria-label', status.muted ? 'Unmute' : 'Mute');
   // playing: true / false, or null when no media player is running.
   playBtn.disabled = status.playing === null;
   playBtn.classList.toggle('playing', status.playing === true);
@@ -468,23 +534,80 @@ async function post(url, body) {
       body: JSON.stringify(body || {})
     });
     const data = await r.json();
-    render(data);
+    if (!syncing) render(data);
     setOnline(true);
   } catch (e) {
     setOnline(false);
   }
 }
 
+// Show a new level right away and send it after a short pause, like the old slider.
 let debounceTimer = null;
-slider.addEventListener('input', () => {
-  syncing = true;
-  slider.style.setProperty('--fill', slider.value + '%');
-  volDisplay.textContent = slider.value;
+function setLevel(value) {
+  value = Math.max(0, Math.min(100, Math.round(value)));
+  level = value;
+  card.classList.remove('muted');
+  drawDial(value, false);
+  volDisplay.textContent = value;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
-    post('/api/set', {level: parseInt(slider.value, 10)});
-    syncing = false;
+    post('/api/set', {level: value});
+    if (!dragging) syncing = false;
   }, 120);
+}
+
+let dragging = false;
+
+function levelFromPointer(e) {
+  const box = dial.getBoundingClientRect();
+  const dx = e.clientX - (box.left + box.width / 2);
+  const dy = e.clientY - (box.top + box.height / 2);
+  const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+  let rel = (deg - ARC_START + 360) % 360;
+  if (rel > ARC_SPAN) {
+    // In the gap at the bottom: snap to the nearer end of the ring.
+    rel = rel > ARC_SPAN + (360 - ARC_SPAN) / 2 ? 0 : ARC_SPAN;
+  }
+  let next = rel / ARC_SPAN * 100;
+  // Don't let a drag jump across the gap from 0 to 100 (or back).
+  if (dragging && Math.abs(next - Math.min(level, 100)) > 50) {
+    next = level > 50 ? 100 : 0;
+  }
+  return next;
+}
+
+dial.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  syncing = true;
+  dial.classList.add('dragging');
+  dial.setPointerCapture(e.pointerId);
+  setLevel(levelFromPointer(e));
+});
+dial.addEventListener('pointermove', (e) => {
+  if (dragging) setLevel(levelFromPointer(e));
+});
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  dial.classList.remove('dragging');
+  // Let the last debounced send go out before polling may redraw the dial.
+  setTimeout(() => { if (!dragging) syncing = false; }, 150);
+}
+dial.addEventListener('pointerup', endDrag);
+dial.addEventListener('pointercancel', endDrag);
+
+dial.addEventListener('keydown', (e) => {
+  const steps = {ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 10, PageDown: -10};
+  if (e.key in steps) {
+    syncing = true;
+    setLevel(Math.min(level, 100) + steps[e.key]);
+  } else if (e.key === 'Home' || e.key === 'End') {
+    syncing = true;
+    setLevel(e.key === 'Home' ? 0 : 100);
+  } else {
+    return;
+  }
+  e.preventDefault();
 });
 
 upBtn.addEventListener('click', () => post('/api/step', {delta: 5}));
