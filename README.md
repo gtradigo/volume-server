@@ -63,7 +63,9 @@ Use your system Python for this, since a virtualenv won't see these packages by 
 2. Open the printed URL in your phone's browser (Chrome, Firefox, etc.).
 3. Optional: tap your browser's menu → "Add to Home Screen" so it behaves like an app.
 
-You'll see a big volume readout, a slider, +/- buttons, and a mute toggle. Changes apply instantly to your laptop's system volume.
+You'll see a big volume readout, a slider, +/- buttons, a play/pause button and a mute toggle. Changes apply instantly to your laptop.
+
+Play/pause works with any app that supports the standard Linux media controls (MPRIS): browsers playing YouTube/Netflix etc., Spotify, VLC, Rhythmbox… If something is playing it gets paused; otherwise the player you last paused resumes. The button is greyed out when no media player is open.
 
 ## Notes
 
@@ -75,6 +77,7 @@ You'll see a big volume readout, a slider, +/- buttons, and a mute toggle. Chang
   ```
 - To keep it running in the background: `nohup python3 server.py &`, or set it up as a systemd service if you want it to survive reboots — just ask and I can put that together too.
 - Volume control uses `pactl`, which works with both PulseAudio and PipeWire (Ubuntu's current default sound server), so this should work out of the box on any recent Ubuntu version.
+- Play/pause talks to media players over D-Bus with `gdbus`, which is part of every Ubuntu desktop. Run the server from your desktop session (not over SSH) so it can reach the session bus.
 
 ## License
 

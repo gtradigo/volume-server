@@ -51,7 +51,76 @@ def get_status():
         muted = "yes" in out.lower()
     except Exception:
         pass
-    return {"volume": vol, "muted": muted}
+    return {"volume": vol, "muted": muted, "playing": media_playing()}
+
+
+# --- Media playback (MPRIS over D-Bus, via gdbus) ---------------------------
+# Browsers (YouTube, Netflix…), Spotify, VLC, etc. expose an MPRIS interface on
+# the session bus. We talk to it with `gdbus`, which ships with every Ubuntu desktop.
+
+MPRIS_PATH = "/org/mpris/MediaPlayer2"
+MPRIS_PLAYER = "org.mpris.MediaPlayer2.Player"
+last_player = None  # the player we last toggled, so "play" resumes the same one
+
+
+def gdbus_call(dest, path, method, *args):
+    cmd = ["gdbus", "call", "--session", "--dest", dest, "--object-path", path,
+           "--method", method, *args]
+    return run(cmd)
+
+
+def list_players():
+    try:
+        out = gdbus_call("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                         "org.freedesktop.DBus.ListNames").stdout
+    except Exception:
+        return []
+    return re.findall(r"'(org\.mpris\.MediaPlayer2\.[^']+)'", out)
+
+
+def playback_status(player):
+    """'Playing', 'Paused', 'Stopped' or None."""
+    try:
+        out = gdbus_call(player, MPRIS_PATH, "org.freedesktop.DBus.Properties.Get",
+                         MPRIS_PLAYER, "PlaybackStatus").stdout
+    except Exception:
+        return None
+    m = re.search(r"'(\w+)'", out)
+    return m.group(1) if m else None
+
+
+def pick_player():
+    """Return (player, status) for the player play/pause should act on, or (None, None)."""
+    statuses = {p: playback_status(p) for p in list_players()}
+    statuses = {p: s for p, s in statuses.items() if s}
+    if not statuses:
+        return None, None
+    for p, s in statuses.items():
+        if s == "Playing":
+            return p, s
+    if last_player in statuses:
+        return last_player, statuses[last_player]
+    for p, s in statuses.items():
+        if s == "Paused":
+            return p, s
+    p = next(iter(statuses))
+    return p, statuses[p]
+
+
+def media_playing():
+    """True/False for the current player, or None if no media player is running."""
+    player, status = pick_player()
+    return None if player is None else status == "Playing"
+
+
+def media_play_pause():
+    global last_player
+    player, _ = pick_player()
+    if player is None:
+        return
+    gdbus_call(player, MPRIS_PATH, f"{MPRIS_PLAYER}.PlayPause")
+    last_player = player
+    time.sleep(0.2)  # give the player a moment to update PlaybackStatus
 
 
 @app.route("/")
@@ -106,6 +175,12 @@ def api_step():
 @app.route("/api/mute", methods=["POST"])
 def api_mute():
     run(["pactl", "set-sink-mute", SINK, "toggle"])
+    return jsonify(get_status())
+
+
+@app.route("/api/playpause", methods=["POST"])
+def api_playpause():
+    media_play_pause()
     return jsonify(get_status())
 
 
@@ -232,6 +307,20 @@ INDEX_HTML = """
     color: #fff;
   }
 
+  .play-btn {
+    flex: none;
+    width: 100%;
+    padding: 18px 0;
+    background: var(--accent);
+    color: #fff;
+  }
+  .play-btn:active { background: #3f76e0; }
+  .play-btn svg { width: 32px; height: 32px; fill: currentColor; }
+  .play-btn:disabled { background: var(--card); color: #4b5160; }
+  .play-btn .icon-pause { display: none; }
+  .play-btn.playing .icon-pause { display: block; }
+  .play-btn.playing .icon-play { display: none; }
+
   .status-dot {
     width: 8px;
     height: 8px;
@@ -262,6 +351,11 @@ INDEX_HTML = """
       <button id="upBtn">&#43;</button>
     </div>
 
+    <button class="play-btn" id="playBtn" aria-label="Play/pause" disabled>
+      <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+
     <button class="mute-btn" id="muteBtn">MUTE</button>
 
     <div class="status-line"><span class="status-dot" id="statusDot"></span><span id="statusText">connecting…</span></div>
@@ -273,6 +367,7 @@ const volDisplay = document.getElementById('volDisplay');
 const upBtn = document.getElementById('upBtn');
 const downBtn = document.getElementById('downBtn');
 const muteBtn = document.getElementById('muteBtn');
+const playBtn = document.getElementById('playBtn');
 const card = document.getElementById('card');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
@@ -286,6 +381,10 @@ function render(status) {
   card.classList.toggle('muted', status.muted);
   muteBtn.classList.toggle('active', status.muted);
   muteBtn.textContent = status.muted ? 'UNMUTE' : 'MUTE';
+  // playing: true / false, or null when no media player is running.
+  playBtn.disabled = status.playing === null;
+  playBtn.classList.toggle('playing', status.playing === true);
+  playBtn.setAttribute('aria-label', status.playing ? 'Pause' : 'Play');
 }
 
 function setOnline(ok) {
@@ -334,6 +433,7 @@ slider.addEventListener('input', () => {
 upBtn.addEventListener('click', () => post('/api/step', {delta: 5}));
 downBtn.addEventListener('click', () => post('/api/step', {delta: -5}));
 muteBtn.addEventListener('click', () => post('/api/mute'));
+playBtn.addEventListener('click', () => post('/api/playpause'));
 
 refresh();
 setInterval(refresh, 2000);
