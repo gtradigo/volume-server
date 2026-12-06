@@ -255,6 +255,8 @@ INDEX_HTML = """
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  /* html is a flex container too, so without this body shrinks to its content. */
+  body { width: 100%; }
   .card {
     width: 100%;
     max-width: 380px;
@@ -350,8 +352,8 @@ INDEX_HTML = """
   .seek-btn.fwd svg { transform: scaleX(-1); }
   .seek-btn:disabled { color: #4b5160; }
 
+  .seek-btn, .play-btn { flex: 1 1 0; min-width: 0; }
   .play-btn {
-    flex: 1.4;
     padding: 18px 0;
     background: var(--accent);
     color: #fff;
