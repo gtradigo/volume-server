@@ -63,7 +63,7 @@ Use your system Python for this, since a virtualenv won't see these packages by 
 2. Open the printed URL in your phone's browser (Chrome, Firefox, etc.).
 3. Optional: tap your browser's menu → "Add to Home Screen" so it behaves like an app.
 
-You'll see a big volume readout, a slider, +/- buttons, play/pause with ⟲10 / 10⟳ buttons to jump back or forward 10 seconds, and a mute toggle. Changes apply instantly to your laptop.
+You'll see a big volume dial (drag around the ring), −/+ buttons with a mute toggle between them, and play/pause with ⟲10 / 10⟳ buttons to jump back or forward 10 seconds. Changes apply instantly to your laptop.
 
 Play/pause works with any app that supports the standard Linux media controls (MPRIS): browsers playing YouTube/Netflix etc., Spotify, VLC, Rhythmbox… If something is playing it gets paused; otherwise the player you last paused resumes. The buttons are greyed out when no media player is open; the 10-second buttons are also greyed out when the player can't seek (in the browser, seeking works on sites that support its media controls, such as YouTube and Netflix).
 
