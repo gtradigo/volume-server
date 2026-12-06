@@ -51,7 +51,7 @@ def get_status():
         muted = "yes" in out.lower()
     except Exception:
         pass
-    return {"volume": vol, "muted": muted, "playing": media_playing()}
+    return {"volume": vol, "muted": muted, **media_state()}
 
 
 # --- Media playback (MPRIS over D-Bus, via gdbus) ---------------------------
@@ -78,14 +78,18 @@ def list_players():
     return re.findall(r"'(org\.mpris\.MediaPlayer2\.[^']+)'", out)
 
 
+def player_prop(player, prop):
+    """Raw gdbus output for an MPRIS Player property, or '' on failure."""
+    try:
+        return gdbus_call(player, MPRIS_PATH, "org.freedesktop.DBus.Properties.Get",
+                          MPRIS_PLAYER, prop).stdout
+    except Exception:
+        return ""
+
+
 def playback_status(player):
     """'Playing', 'Paused', 'Stopped' or None."""
-    try:
-        out = gdbus_call(player, MPRIS_PATH, "org.freedesktop.DBus.Properties.Get",
-                         MPRIS_PLAYER, "PlaybackStatus").stdout
-    except Exception:
-        return None
-    m = re.search(r"'(\w+)'", out)
+    m = re.search(r"'(\w+)'", player_prop(player, "PlaybackStatus"))
     return m.group(1) if m else None
 
 
@@ -107,10 +111,37 @@ def pick_player():
     return p, statuses[p]
 
 
-def media_playing():
-    """True/False for the current player, or None if no media player is running."""
+def media_state():
+    """{'playing': True/False/None, 'can_seek': bool}; playing is None with no player."""
     player, status = pick_player()
-    return None if player is None else status == "Playing"
+    if player is None:
+        return {"playing": None, "can_seek": False}
+    return {
+        "playing": status == "Playing",
+        "can_seek": "true" in player_prop(player, "CanSeek"),
+    }
+
+
+def media_seek(seconds):
+    """Jump the current player forward (positive) or back (negative) by `seconds`."""
+    player, _ = pick_player()
+    if player is None:
+        return
+    offset = int(seconds * 1_000_000)  # MPRIS uses microseconds
+    # Prefer jumping to an absolute position: browsers turn relative Seek into the
+    # site's own "skip" action, which e.g. YouTube does in fixed 5 s steps.
+    pos = re.search(r"int64 (-?\d+)", player_prop(player, "Position"))
+    meta = player_prop(player, "Metadata")
+    track = re.search(r"'mpris:trackid': <(?:objectpath )?'([^']+)'>", meta)
+    length = re.search(r"'mpris:length': <(?:u?int64 )?(\d+)>", meta)
+    if pos and track:
+        target = max(0, int(pos.group(1)) + offset)
+        if length:
+            target = min(target, int(length.group(1)))
+        gdbus_call(player, MPRIS_PATH, f"{MPRIS_PLAYER}.SetPosition",
+                   f"objectpath '{track.group(1)}'", f"int64 {target}")
+    else:
+        gdbus_call(player, MPRIS_PATH, f"{MPRIS_PLAYER}.Seek", f"int64 {offset}")
 
 
 def media_play_pause():
@@ -181,6 +212,13 @@ def api_mute():
 @app.route("/api/playpause", methods=["POST"])
 def api_playpause():
     media_play_pause()
+    return jsonify(get_status())
+
+
+@app.route("/api/seek", methods=["POST"])
+def api_seek():
+    seconds = int(request.json.get("seconds", 10))
+    media_seek(max(-600, min(600, seconds)))
     return jsonify(get_status())
 
 
@@ -307,9 +345,13 @@ INDEX_HTML = """
     color: #fff;
   }
 
+  .seek-btn { gap: 4px; font-size: 15px; color: #c6cad2; }
+  .seek-btn svg { width: 26px; height: 26px; fill: currentColor; }
+  .seek-btn.fwd svg { transform: scaleX(-1); }
+  .seek-btn:disabled { color: #4b5160; }
+
   .play-btn {
-    flex: none;
-    width: 100%;
+    flex: 1.4;
     padding: 18px 0;
     background: var(--accent);
     color: #fff;
@@ -351,10 +393,20 @@ INDEX_HTML = """
       <button id="upBtn">&#43;</button>
     </div>
 
-    <button class="play-btn" id="playBtn" aria-label="Play/pause" disabled>
-      <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-      <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-    </button>
+    <div class="row">
+      <button class="seek-btn" id="backBtn" aria-label="Back 10 seconds" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+        <span>10</span>
+      </button>
+      <button class="play-btn" id="playBtn" aria-label="Play/pause" disabled>
+        <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button class="seek-btn fwd" id="fwdBtn" aria-label="Forward 10 seconds" disabled>
+        <span>10</span>
+        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+      </button>
+    </div>
 
     <button class="mute-btn" id="muteBtn">MUTE</button>
 
@@ -368,6 +420,8 @@ const upBtn = document.getElementById('upBtn');
 const downBtn = document.getElementById('downBtn');
 const muteBtn = document.getElementById('muteBtn');
 const playBtn = document.getElementById('playBtn');
+const backBtn = document.getElementById('backBtn');
+const fwdBtn = document.getElementById('fwdBtn');
 const card = document.getElementById('card');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
@@ -385,6 +439,7 @@ function render(status) {
   playBtn.disabled = status.playing === null;
   playBtn.classList.toggle('playing', status.playing === true);
   playBtn.setAttribute('aria-label', status.playing ? 'Pause' : 'Play');
+  backBtn.disabled = fwdBtn.disabled = !status.can_seek;
 }
 
 function setOnline(ok) {
@@ -434,6 +489,8 @@ upBtn.addEventListener('click', () => post('/api/step', {delta: 5}));
 downBtn.addEventListener('click', () => post('/api/step', {delta: -5}));
 muteBtn.addEventListener('click', () => post('/api/mute'));
 playBtn.addEventListener('click', () => post('/api/playpause'));
+backBtn.addEventListener('click', () => post('/api/seek', {seconds: -10}));
+fwdBtn.addEventListener('click', () => post('/api/seek', {seconds: 10}));
 
 refresh();
 setInterval(refresh, 2000);

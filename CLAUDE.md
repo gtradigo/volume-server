@@ -20,8 +20,8 @@ The server listens on `0.0.0.0:5000` and prints the LAN URL to open on the phone
 ## How it works
 
 - Volume control shells out to `pactl` (works with PulseAudio and PipeWire) against `@DEFAULT_SINK@`.
-- API routes: `GET /api/status`, `POST /api/set` (`{level}`), `POST /api/step` (`{delta}`), `POST /api/mute` (toggle), `POST /api/playpause`.
-- Play/pause uses MPRIS over D-Bus via `gdbus` (no `playerctl` dependency). It prefers a playing player, then the one last toggled, then any paused one. `/api/status` includes `playing` (`true`/`false`, or `null` with no player).
+- API routes: `GET /api/status`, `POST /api/set` (`{level}`), `POST /api/step` (`{delta}`), `POST /api/mute` (toggle), `POST /api/playpause`, `POST /api/seek` (`{seconds}`).
+- Play/pause and seek use MPRIS over D-Bus via `gdbus` (no `playerctl` dependency). It prefers a playing player, then the one last toggled, then any paused one. `/api/status` includes `playing` (`true`/`false`, or `null` with no player) and `can_seek`. Seeking uses `SetPosition` (current position ± offset), not relative `Seek`: browsers map `Seek` to the site's own skip action, which YouTube does in fixed 5 s steps.
 - The page polls `/api/status` every 2 seconds and debounces slider changes by 120 ms.
 - `--tray` runs GTK on the main thread and Flask in a daemon thread. Its libraries are imported only when the flag is set, and the server runs without the icon if they're unavailable. Update GTK widgets only from the main thread (`GLib.idle_add`), and keep `pactl` calls off it.
 
@@ -34,7 +34,7 @@ The server listens on `0.0.0.0:5000` and prints the LAN URL to open on the phone
 ## Ideas
 
 - Split the HTML into `templates/` and `static/` folders
-- More media controls (next/previous, track title) via MPRIS
+- More media controls (next/previous track, track title) via MPRIS
 - Per-application volume and output device switching
 - PIN or token protection
 - Run as a systemd service so it starts on boot
